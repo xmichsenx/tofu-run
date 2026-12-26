@@ -39,6 +39,24 @@ export function intro(G, onDone) {
   const c = new Cine(G, shots, () => { end(); G.ts = 1; ui.caption(''); onDone(); }); c.abort = () => { end(); G.freeze = false; G.post.p.fade = 0; chef.lids = 0.36; chef.glow = 1; ui.caption(''); }; return c;
 }
 
+// Domain Expansion: czas staje, kucharz krzyżuje noże, kuchnia tonie w mroku
+export function domain(G, onDone) {
+  const { tofu, chef, snd, slashes } = G, F = tofu.face, z = G.chefZ, D = G.dom; D.target = 0;
+  const flash = (n) => { for (let i = 0; i < n; i++) slashes.flash((Math.random() - 0.5) * 16, 6 + Math.random() * 14, z + 7 + Math.random() * 10, Math.random() * 3.14, 7 + Math.random() * 5, 0.3 + Math.random() * 0.2); snd.slice(0.55); };
+  const shots = [
+    { d: 2.0, in() { G.freeze = true; G.ts = 1; G.focusZ = z + 12; chef.pose = 'sign'; chef.lids = 0.8; chef.look.set(0, -0.3, 0); snd.slow(true); snd.gong(); },
+      at: [[0.25, () => ui.caption('d1')], [0.6, () => { D.target = 1; snd.domain(); }], [1.0, () => snd.shing(1)]],
+      up(t, u) { const k = S((t - 0.75) / 0.5); chef.lids = L(0.8, 0.3, k); chef.look.set(0, L(-0.3, -0.1, k), 0); G.setCam(mix3([3.0, 11.6, z + 16], [1.0, 12.0, z + 13], S(u)), mix3([0.3, 11.6, z], [0, 12.6, z], S(u)), 40, null, 0.2); } },
+    { d: 1.9, in() { D.k = D.target = 1; chef.pose = 'both'; chef.lids = 0.3; chef.look.set(0, -0.15, 0); ui.caption('d2', 'curse'); snd.taiko(1.2, 60); G.shake(0.6); if (!G.calm) { G.post.p.impact = 1; G.impT = 0.07; } },
+      at: [0.35, 0.6, 0.8, 0.95, 1.1, 1.22].map((a, i) => [a, () => { flash(2); if (i % 3 === 0) G.shake(0.25); }]),
+      up(t, u) { G.setCam(mix3([-1.9, 2.2, z + 31], [-0.8, 1.8, z + 25], S(u)), mix3([0, 11.5, z], [0, 12.5, z], u), 50, null, 0.1); } },
+    { d: 1.9, in() { ui.caption(''); G.freeze = false; chef.pose = 'ready'; F.fear = 1; G.useGameChef(); snd.slow(false); snd.level = 5; },
+      up(t) { G.useGameChef(); F.fear = 1; const k = S((t - 0.45) / 1.3), a = L(2.75, 0, k), r = L(2.6, 5.0, k), p = tofu.pos, g = G.gameCam(), q = S((t - 1.2) / 0.65); G.setCam(V(p[0] + Math.sin(a) * r, L(0.9, g.pos.y, k), p[2] + Math.cos(a) * r).lerp(g.pos, q), V(p[0], 0.6, p[2]).lerp(g.look, S((k - 0.35) / 0.65)), L(40, g.fov, k), null, 0.3 * (1 - k)); } },
+  ];
+  const c = new Cine(G, shots, () => { c0(); onDone(); }), c0 = () => { G.freeze = false; chef.pose = 'ready'; chef.lids = 0.3; chef.look.set(0, -0.15, 0); G.post.p.impact = 0; snd.slow(false); ui.caption(''); };
+  c.abort = c0; return c;
+}
+
 export function lose(G, onDone) {
   const { tofu, chef, snd, slashes, scene } = G, F = tofu.face; let parts = [], soup = null, cubes = [];
   const c0 = [...tofu.pos]; c0[1] = Math.max(0.3, c0[1]);
@@ -56,7 +74,7 @@ export function lose(G, onDone) {
       at: [[0.9, () => { chef.pose = 'down'; snd.shing(0.6); }]],
       up(t, u) { chef.lids = L(0.34, 0.9, S((t - 0.8) / 0.9)); chef.glow = 1 - S((t - 0.7) / 1); chef.look.set(0, L(-0.1, -0.35, u), 0); const z = G.chefZ; G.setCam(mix3([4.6, 10.2, z + 15.5], [3.4, 10.8, z + 13.5], u), V(0, 11.4, z), 38, null, 0.28); } },
     { d: 6.2, in() {
-        G.kitchen.light('final'); ui.caption(''); G.chefZ = -90; const z = (G.focusZ = -13); G.ts = 1; snd.level = 0; snd.slow(false); chef.glow = 1; chef.lids = 0.36;
+        G.domainOff(); G.kitchen.light('final'); ui.caption(''); G.chefZ = -90; const z = (G.focusZ = -13); G.ts = 1; snd.level = 0; snd.slow(false); chef.glow = 1; chef.lids = 0.36;
         soup = makeSoup(G); soup.g.position.set(0, 0, z); scene.add(soup.g); const lev = soup.level;
         tofu.reset(); tofu.placeAt(0.2, 8.6, z + 0.4, Math.PI); tofu.input.free = true; G.freeze = false; F.visible = true; F.shut = 0; F.fear = 0.8;
         const buoy = (b, up = 34) => { b.lowY = b.floor = -50; b.boardHalf = 99; b.wet = false; return (B, h) => { let w = 0; for (let i = 0; i < B.n; i++) { const q = i * 3, d = lev - B.x[q + 1]; if (d > 0) { w++; const k = Math.min(1, d * 5); B.v[q + 1] += up * k * h; const g = Math.exp(-3.4 * h); B.v[q] *= g; B.v[q + 1] *= g; B.v[q + 2] *= g; } } const r = Math.hypot(B.com[0], B.com[2] - z); if (r > 2.7) { const f = (r - 2.7) * 40 * h; for (let i = 0; i < B.n; i++) { B.v[i * 3] -= (B.com[0] / r) * f; B.v[i * 3 + 2] -= ((B.com[2] - z) / r) * f; } } if (w && !B.wet) { B.wet = true; snd.splash(); G.P.splash(B.com[0], lev, B.com[2], 26, 3, 0.07); soup.ripple(B.com[0], B.com[2] - z); } }; };

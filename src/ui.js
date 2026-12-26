@@ -3,11 +3,13 @@ const $ = (i) => document.getElementById(i);
 const re = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 export const ui = {
   $, show: (i, v = true) => ($(i).hidden = !v), cine: (v) => document.body.classList.toggle('cine', v),
-  caption(k, shout = false) { const c = $('caption'); if (this._cap === k) return; this._cap = k; const t_ = k && t(k); c.classList.remove('on', 'shout'); if (t_) { c.textContent = t_; if (shout) void c.offsetWidth, c.classList.add('shout'); c.classList.add('on'); } },
+  caption(k, shout = false) { const c = $('caption'); if (this._cap === k) return; this._cap = k; const t_ = k && t(k); c.classList.remove('on', 'shout', 'curse'); if (t_) { c.textContent = t_; if (shout) void c.offsetWidth, c.classList.add(shout === true ? 'shout' : shout); c.classList.add('on'); } },
   mass(r) { const p = r * 100; $('pct').textContent = p > 99.5 ? 100 : Math.max(0, Math.round(p)); $('gaugeFill').style.width = $('gaugeLag').style.width = p + '%'; $('mass').classList.toggle('low', r < 0.3); },
   bump() { re($('mass'), 'bump'); }, track(p) { p = Math.min(1, p) * 100; $('trackFill').style.width = p + '%'; $('trackTofu').style.left = p + '%'; },
   hit(f) { const h = $('hit'); h.textContent = '−' + Math.max(1, Math.round(f * 100)) + '%'; re(h, 'go'); },
-  phase(i) { $('phase').textContent = t('phases')[i]; re($('phase'), 'go'); },
+  announce(s) { $('phase').textContent = s; re($('phase'), 'go'); }, phase(i) { this.announce(t('phases')[i]); },
+  // przełącznik jest na ekranie startowym, w pauzie i na końcu gry
+  domain(on, from, to) { document.querySelectorAll('[data-domain]').forEach((b) => b.setAttribute('aria-checked', String(on))); const m = $('trackDomain'); m.hidden = !on; m.style.left = from * 100 + '%'; m.style.width = (to - from) * 100 + '%'; },
   hint(k, id) { const h = $('hint'); if (!id) { h.classList.remove('on'); return; } h.innerHTML = k.map((e) => `<kbd>${e}</kbd>`).join('') + `<span>${t(id)}</span>`; h.classList.add('on'); },
   end(win, s, refresh = false) {
     this._end = [win, s];

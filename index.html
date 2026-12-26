@@ -17,7 +17,8 @@
   <section id="title" hidden>
     <h1><span>Tofu</span><small data-t="sub">vs. the chef</small></h1>
     <p data-t="intro"></p>
-    <button id="play" class="btn" data-t="play">Run</button>
+    <div class="row"><button id="play" class="btn" data-t="play">Run</button>
+      <button class="opt" type="button" role="switch" aria-checked="true" data-domain><i></i><span><b data-t="domain">Domain Expansion</b><small data-t="domainInfo"></small></span></button></div>
     <dl>
       <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd data-t="dodge">dodge</dd></div>
       <div><dt><kbd>↑</kbd></dt><dd data-t="jump">jump</dd></div>
@@ -26,20 +27,22 @@
   </section>
 
   <section id="hud" hidden>
-    <div id="track"><i id="trackFill"></i><b id="trackTofu"></b><span id="trackKnife"></span></div>
+    <div id="track"><i id="trackFill"></i><u id="trackDomain" hidden></u><b id="trackTofu"></b><span id="trackKnife"></span></div>
     <div id="mass"><strong><span id="pct">100</span><sup>%</sup></strong><div id="gauge"><i id="gaugeLag"></i><i id="gaugeFill"></i><b></b></div><em data-t="whole"></em></div>
     <div id="hint"></div>
     <div id="hit"></div>
     <div id="phase"></div>
   </section>
 
-  <section id="pause" hidden><h2 data-t="pause">Paused</h2><button id="resume" class="btn" data-t="resume">Back to the game</button></section>
+  <section id="pause" hidden><h2 data-t="pause">Paused</h2><button id="resume" class="btn" data-t="resume">Back to the game</button>
+    <button class="opt" type="button" role="switch" aria-checked="true" data-domain><i></i><span><b data-t="domain">Domain Expansion</b><small data-t="domainInfo"></small></span></button></section>
 
   <section id="end" hidden>
     <h2 id="endTitle"></h2>
     <p id="endText"></p>
     <ul id="stats"></ul>
-    <button id="again" class="btn"></button>
+    <div class="row"><button id="again" class="btn"></button>
+      <button class="opt" type="button" role="switch" aria-checked="true" data-domain><i></i><span><b data-t="domain">Domain Expansion</b><small data-t="domainInfo"></small></span></button></div>
   </section>
 
   <div id="lang" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div>

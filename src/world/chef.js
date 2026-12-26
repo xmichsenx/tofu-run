@@ -122,6 +122,12 @@ function fist(sk) { // dłoń zaciśnięta na rękojeści (rękojeść wzdłuż 
   }, [-1.2, -1.5, -1.5], [2.5, 1.6, 1.2], 0.07, sk);
 }
 
+// rogi i kły na czas „Domain Expansion”
+const horns = () => sdfGeometry((X, y, z) => {
+  const x = Math.abs(X); let d = cap(x, y, z, 1.45, 0.95, 0.25, 2.75, 1.45, 0.5, 0.56, 0.47); d = smin(d, cap(x, y, z, 2.75, 1.45, 0.5, 3.6, 2.9, 0.7, 0.47, 0.32), 0.3); d = smin(d, cap(x, y, z, 3.6, 2.9, 0.7, 3.35, 5.0, 1.3, 0.32, 0.03), 0.25);
+  return d + 0.035 * Math.sin((x * 0.6 + y) * 9);
+}, [-4.3, 0.2, -0.6], [4.3, 5.3, 1.7], 0.09);
+
 export function toque() {
   const g = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ color: 0xf6f2ea, roughness: 0.85, sheen: 0.4, side: THREE.DoubleSide });
   const seg = 144, prof = [[2.05, 0], [2.1, 0.08], [2.1, 1.7], [2.04, 1.8], [2.25, 2.1], [2.75, 2.8], [2.95, 3.6], [2.75, 4.4], [2.1, 4.95], [1.2, 5.15], [0, 5.12]];
@@ -181,9 +187,23 @@ export class Chef {
       const k = makeKnife(); k.position.y = 1.9; if (s > 0) k.rotation.y = Math.PI; H.add(k); // ostrze zawsze po przeciwnej stronie nadgarstka
       return { s, A, F, H, knife: k, shoulder: V(s * 4.1, 6.9, 0.1), pos: V(s * 5.2, 3.2, 5.0), quat: new THREE.Quaternion(), t: 9, from: V(), to: V(), ang: 0, dir: 1 };
     });
+    // postać demona: rogi, kły i druga para oczu; kolory przechodzą płynnie z k = 0..1
+    const horn = new THREE.MeshPhysicalMaterial({ color: 0x1a0907, roughness: 0.38, clearcoat: 0.6, emissive: 0x5a0a02, emissiveIntensity: 0.5 }), bone = new THREE.MeshPhysicalMaterial({ color: 0xf1e2c4, roughness: 0.3, clearcoat: 0.6 });
+    this.horns = new THREE.Group(); add(this.horns, horns(), horn); this.fangs = new THREE.Group(); this.eyes2 = new THREE.Group(); this.head.add(this.horns, this.fangs, this.eyes2);
+    for (const s of [-1, 1]) {
+      const f = add(this.fangs, new THREE.ConeGeometry(0.1, 0.62, 10), bone); f.position.set(s * 0.36, -1.66, 2.02); f.rotation.set(Math.PI - 0.12, 0, s * 0.1);
+      const e = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), this.iris); e.position.set(s * 1.12, -0.42, 1.6); e.scale.set(0.24, 0.055, 0.08); e.rotation.set(0, s * 0.6, s * 0.35); this.eyes2.add(e);
+    }
+    this._dem = [[jacket.color, 0x2a1114], [skinM.color, 0xc8402c], [lid.color, 0x3a0d08], [white.color, 0x0a0202], [this.hat.children[0].material.color, 0x3a0d0f], [red.color, 0xff2a12]].map(([c, d]) => ({ c, a: c.clone(), b: new THREE.Color(d) }));
+    this.setDemon(0);
     this.next = 0; this.pose = 'ready'; this.time = 0; this.flinch = 0; this.breath = 1;
     this.eyeGlow = [];
     this.update(0.001);
+  }
+
+  setDemon(k) {
+    this.demon = k; for (const e of this._dem) e.c.copy(e.a).lerp(e.b, k);
+    this.horns.visible = this.fangs.visible = this.eyes2.visible = k > 0.01; this.horns.scale.setScalar(0.45 + 0.75 * ease(k)); this.fangs.scale.y = this.eyes2.scale.y = Math.max(0.01, k); this.fangs.position.y = -1.36 * (1 - this.fangs.scale.y); this.eyes2.position.y = -0.42 * (1 - this.eyes2.scale.y);
   }
 
   // zamach wzdłuż linii cięcia
@@ -199,6 +219,7 @@ export class Chef {
     if (this.pose === 'raise' && s < 0) { o.p.set(-5.6, 0.6 + w, 4.0); o.d.set(0.7, -0.35, 0.9); o.e.set(-0.4, 0.9, -0.4); }
     else if (this.pose === 'raise') { o.p.set(4.9, 14.2 + w, 3.4); o.d.set(-0.45, 1, 0.1); }
     else if (this.pose === 'cross') { o.p.set(s * 1.5, 5.0 + w, 5.2 + s * 0.45); o.d.set(-s * 0.85, 1, 0.12); }
+    else if (this.pose === 'sign') { o.p.set(s * 2.3, 6.2 + w * 0.4, 5.4 + s * 0.45); o.d.set(-s * 1.25, 1, 0.1); }
     else if (this.pose === 'both') { o.p.set(s * 5.4, 13.6 + w, 3.0); o.d.set(-s * 0.4, 1, 0.2); }
     else if (this.pose === 'down') { o.p.set(s * 5.4, 1.6 + w, 4.2); o.d.set(-s * 0.7, -0.35, 0.9); o.e.set(s * 0.4, 0.9, -0.4); }
     else if (this.pose === 'surrender') { o.p.set(s * 6.2, 13.2 + Math.sin(t * 9 + s) * 0.35, 2.0); o.d.set(s * 0.2, 1, 0); }
@@ -238,6 +259,6 @@ export class Chef {
       e.up_.rotation.x = -0.55 + this.lids * 0.87; e.up_.rotation.z = e.s * 0.24 * (1 - this.flinch); e.lo_.rotation.x = Math.PI + 0.3 + this.flinch * 0.3;
       e.ball.rotation.set((this.gaze?.y ?? 0.15), (this.gaze?.x ?? 0) - e.s * (this.cross ?? 0), 0);
     }
-    this.iris.color.setRGB(0.5 + 5 * this.glow, 0.03 + 0.35 * this.glow, 0.02 + 0.16 * this.glow);
+    const gl = this.glow * (1 + 1.2 * this.demon); this.iris.color.setRGB(0.5 + 5 * gl, 0.03 + 0.35 * gl, 0.02 + 0.16 * gl);
   }
 }

@@ -91,6 +91,13 @@ class Scatter {
   }
 }
 
+// Instancje noża kucharza (halo za jego plecami i szpaler wzdłuż deski w domenie)
+class Knives {
+  constructor(parent, n) { this.M = new THREE.Matrix4(); this.parts = makeKnife().children.map((c) => { c.updateMatrix(); const m = new THREE.InstancedMesh(c.geometry, c.material, n); m.frustumCulled = false; m.userData.l = c.matrix.clone(); parent.add(m); return m; }); }
+  set(i, m) { for (const p of this.parts) { p.setMatrixAt(i, this.M.multiplyMatrices(m, p.userData.l)); p.instanceMatrix.needsUpdate = true; } }
+  set visible(v) { for (const p of this.parts) p.visible = v; }
+}
+
 export class Kitchen {
   constructor(scene, renderer, length) {
     this.scene = scene; this.length = length;
@@ -152,7 +159,7 @@ export class Kitchen {
       g.strokeStyle = g.fillStyle = '#060a18'; g.lineCap = 'round'; // bambusy
       [[90, 26, 30], [190, 18, -20], [850, 24, -40], [950, 30, 15]].forEach(([x, lw, dx]) => { g.lineWidth = lw; g.beginPath(); g.moveTo(x, 1024); g.lineTo(x + dx, 0); g.stroke(); for (let i = 0; i < 9; i++) { const y = 60 + i * 95, X = x + dx * (1 - y / 1024), sd = i & 1 ? 1 : -1; for (let k = 0; k < 3; k++) { g.save(); g.translate(X, y); g.rotate(sd > 0 ? 0.35 + k * 0.32 : Math.PI - 0.35 - k * 0.32); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(60, -15, 140 - k * 18, 6); g.quadraticCurveTo(60, 14, 0, 0); g.fill(); g.restore(); } } });
     } });
-    const md = new THREE.Mesh(new THREE.CircleGeometry(11.6, 64), new THREE.MeshBasicMaterial({ map: moon, color: COL(1.25, 1.3, 1.45), fog: false })); md.position.set(0, 14.5, -17.4); cg.add(md);
+    const md = new THREE.Mesh(new THREE.CircleGeometry(11.6, 64), new THREE.MeshBasicMaterial({ map: moon, color: COL(1.25, 1.3, 1.45), fog: false })); md.position.set(0, 14.5, -17.4); cg.add(md); this.moon = md.material;
     for (const s of [-1, 1]) { const b = new THREE.Group(); b.add(new THREE.Mesh(lg, lm), new THREE.Mesh(rg, M({ roughness: 0.6 }))); const sp = new THREE.Sprite(gm); sp.scale.setScalar(13); b.add(sp); b.scale.setScalar(1.7); b.position.set(s * 16, 15, -9); cg.add(b); }
     const nor = new THREE.MeshStandardMaterial({ color: 0x1d2747, roughness: 0.9, side: THREE.DoubleSide }); for (let i = 0; i < 6; i++) { const g = new THREE.PlaneGeometry(6.6, 7, 14, 8), p = g.attributes.position; for (let q = 0; q < p.count; q++) p.setZ(q, Math.sin(p.getX(q) * 1.9 + i) * 0.35 * (1 - (p.getY(q) + 3.5) / 9)); g.computeVertexNormals(); const m = new THREE.Mesh(g, nor); m.position.set(-17.2 + i * 6.9, 30, -11); cg.add(m); }
     this.chefKey = new THREE.SpotLight(0xffd9ae, 820, 70, 0.62, 0.7, 1.7); this.chefKey.position.set(-13, 25, 17); this.chefKey.target.position.set(0, 9, 0); cg.add(this.chefKey, this.chefKey.target);
@@ -162,7 +169,33 @@ export class Kitchen {
     // para
     this.steamT = smoke(); this.steam = []; for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.steamT, transparent: true, depthWrite: false, opacity: 0, color: 0xffe9d2 })); s.userData = { t: i / 26, r: rnd() }; scene.add(s); this.steam.push(s); }
     this.pots = this.scatter.items.filter((i) => i.kind === 'donabe' || i.kind === 'steamer').map((i) => new THREE.Vector3().setFromMatrixPosition(i.m));
+    this._domain(cg);
     this.update(0, 0, -100, 0, true);
+  }
+
+  // „Domain Expansion”: ta sama kuchnia, ale po ciemnej stronie. domain(k) przechodzi płynnie między światami (0..1).
+  _domain(cg) {
+    const lac = new THREE.MeshPhysicalMaterial({ color: 0x5e0d08, roughness: 0.35, clearcoat: 0.6, emissive: 0x2a0300 }), g = (this.gate = new THREE.Group()); cg.add(g);
+    const beam = (w, h, d, y, up) => { const b = new THREE.BoxGeometry(w, h, d, 32, 1, 1), p = b.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + y + up * Math.pow(Math.abs(p.getX(i)) / (w / 2), 2.4)); b.computeVertexNormals(); return b; };
+    g.add(new THREE.Mesh(mergeGeometries([...[-1, 1].map((s) => T(new THREE.CylinderGeometry(1.0, 1.35, 30, 24), s * 13.4, 8.6, 0, 0, 0, s * 0.05)), beam(32, 1.7, 1.5, 20, 0), beam(41, 2.1, 2.4, 25, 3.4), T(new THREE.BoxGeometry(1.8, 3.6, 1.2), 0, 22.6, 0)]), lac)); g.position.z = -7;
+    this.halo = new Knives(cg, 17); this.row = new Knives(this.scene, 36);
+    const D = (c, d, m = 1) => ({ c, a: c.clone(), b: COL(d).multiplyScalar(m) }), s = this.scene;
+    this.dCol = [D(s.fog.color, 0x120205), D(s.background, 0x070103), D(this.key.color, 0xff9c84), D(this.rim.color, 0xff2408), D(this.hemi.color, 0x7a1a20), D(this.hemi.groundColor, 0x2a0402), D(lightRig.uKeyCol.value, 0xffb09a, 1.5), D(lightRig.uRimCol.value, 0xff2a10, 2.4),
+      D(this.boardMat.color, 0x8a3a32), D(this.counter.mesh.material.color, 0xa01a14), D(this.wallL.mesh.material.color, 0x4a0a0a), D(this.wallR.mesh.material.color, 0xff1a08, 0.35), D(this.dwm.color, 0x5a1a16), D(this.lanternMat.color, 0xff3a20, 2.6), D(this.moon.color, 0xff1c0c, 2.4), D(this.chefKey.color, 0xff8a66), D(this.chefBack.color, 0xff2a14)];
+    this.dNum = [[s, 'environmentIntensity', 0.2], [this.key, 'intensity', 2.0], [this.rim, 'intensity', 2.6], [this.hemi, 'intensity', 0.45], [this.chefKey, 'intensity', 620], [this.chefBack, 'intensity', 1500]].map(([o, k, b]) => ({ o, k, a: o[k], b }));
+    this.domain(0);
+  }
+
+  domain(k) {
+    const was = this.dk > 0.5; this.dk = k; for (const e of this.dCol) e.c.copy(e.a).lerp(e.b, k); for (const e of this.dNum) e.o[e.k] = e.a + (e.b - e.a) * k;
+    this.gate.visible = this.halo.visible = this.row.visible = k > 0.01; this.gate.position.y = -34 * (1 - k) ** 2; if (was !== k > 0.5) this.scatT = 0; // rekwizyty znikają razem z normalną kuchnią
+  }
+
+  _knives(fz, chefZ, time) {
+    const k = this.dk, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    for (let i = 0; i < 17; i++) { const a = -0.35 + (i / 16) * (Math.PI + 0.7), r = 7 + 4.5 * k + Math.sin(time * 1.6 + i) * 0.2; this.halo.set(i, m.compose(p.set(Math.cos(a) * r, 14.5 + Math.sin(a) * r, -12.5), q.setFromEuler(e.set(0, 0, a - Math.PI / 2)), s.setScalar(Math.max(0.001, 1.5 * k)))); }
+    const st = 5.5, l0 = Math.floor((fz + 12) / st), h = (n) => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };
+    for (let i = 0; i < 36; i++) { const n = (l0 - (i >> 1)) * 2 + (i & 1), sd = i & 1 ? 1 : -1, z = (l0 - (i >> 1)) * st + h(n + 3) * 2, c = 0.75 + h(n) * 0.4; this.row.set(i, m.compose(p.set(sd * (5.4 + h(n + 7) * 1.8), -1.5 + 7.6 * c - (1 - k) * 12, z), q.setFromEuler(e.set((h(n + 1) - 0.5) * 0.4, h(n + 5) * 6.28, Math.PI + (h(n + 2) - 0.5) * 0.45)), s.setScalar(z > chefZ + 8 ? c : 0.001))); }
   }
 
   _env(renderer) {
@@ -184,14 +217,14 @@ export class Kitchen {
     this.board.set(BOARD.start, edge); this.counter.set(fz + 34, chefZ + 3.7);
     for (const e of [this.wallL, this.wallR, this.wallRb, this.wallRt, this.shelfL]) e.set(fz + 40, chefZ - 16.2);
     this.endGroup.position.z = edge; this.stage.position.z = chefZ;
-    this.scatT = (this.scatT ?? 0) - dt; if (this.scatT <= 0 || force) { this.scatT = 0.2; this.scatter.update(fz + 24, chefZ + 6); }
+    this.scatT = (this.scatT ?? 0) - dt; if (this.scatT <= 0 || force) { this.scatT = 0.2; this.dk > 0.5 ? this.scatter.update(0, 0) : this.scatter.update(fz + 24, chefZ + 6); } if (this.dk > 0.01) this._knives(fz, chefZ, time);
     const x = Math.round(0 * 40) / 40, z = Math.round(fz * 40) / 40;
     this.key.target.position.set(x, 0, z - 3); this.key.position.copy(this.key.target.position).add(this.keyOff);
     this.rim.target.position.set(x, 0, z); this.rim.position.copy(this.rim.target.position).add(this.rimOff);
     const st = 13, b0 = Math.floor((fz + 26) / st); this.beams.forEach((b, i) => { b.position.set(0, 31, (b0 - i) * st); b.visible = b.position.z > chefZ - 8; });
     const ls = 17, l0 = Math.floor((fz + 20) / ls); this.lanterns.forEach((l, i) => { const k = l0 - (i >> 1); l.position.set(l.userData.side * 13.5 + Math.sin(time * 0.7 + k) * 0.12, 13 + ((k * 7) % 3) * 0.5, k * ls + (i & 1 ? 8 : 0)); l.rotation.y = k * 1.3 + i; l.visible = l.position.z > chefZ + 5; });
-    const near = this.pots.filter((p) => p.z < fz + 10 && p.z > Math.max(chefZ + 6, fz - 60)).slice(0, 5);
+    const near = this.dk > 0.5 ? [] : this.pots.filter((p) => p.z < fz + 10 && p.z > Math.max(chefZ + 6, fz - 60)).slice(0, 5);
     this.steam.forEach((s, i) => { const u = s.userData; u.t += dt * 0.22; if (u.t > 1) u.t -= 1; const p = near[i % Math.max(1, near.length)]; if (!p) { s.visible = false; return; } s.visible = true; s.position.set(p.x + Math.sin(u.t * 4 + i) * 0.5 * u.t, p.y + 3 + u.t * 7, p.z + Math.cos(u.t * 3 + i * 2) * 0.5); s.scale.setScalar(1.6 + u.t * 4.5); s.material.opacity = 0.2 * Math.sin(u.t * Math.PI); s.material.rotation = i + u.t * 0.8; });
-    const fl = 1 + 0.04 * Math.sin(time * 9) + 0.03 * Math.sin(time * 23); this.chefRed.intensity = 260 * fl * (this.redK ?? 1);
+    const fl = 1 + 0.04 * Math.sin(time * 9) + 0.03 * Math.sin(time * 23); this.chefRed.intensity = 260 * fl * (this.redK ?? 1) * (1 + 2 * this.dk);
   }
 }

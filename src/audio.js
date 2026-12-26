@@ -33,6 +33,8 @@ export class Sound {
   splash() { this.noise(0.4, 0.4, 'bandpass', 900, 300, 1.2); for (let i = 0; i < 5; i++) this.tone(300 + Math.random() * 500, 700 + Math.random() * 600, 0.06, 0.09, 'sine', this.ctx?.currentTime + 0.06 + i * 0.05); }
   splat() { this.noise(0.25, 0.8, 'lowpass', 3000, 200, 6); this.tone(230, 60, 0.25, 0.6); for (let i = 0; i < 6; i++) this.tone(190 + 60 * Math.sin(i * 2), 120, 0.08, 0.15, 'sine', this.ctx?.currentTime + 0.1 + i * 0.07); }
   gong() { [58, 87, 131, 174.6, 233, 311].forEach((f, i) => this.tone(f, f * 0.985, 4 - i * 0.45, 0.24 / (1 + i * 0.55), 'sine', 0, this.sfx, 0.012)); this.noise(1.2, 0.09, 'bandpass', 900, 300, 0.8); }
+  domain() { if (!this.on) return; const t = this.ctx.currentTime; this.tone(74, 27, 3.4, 0.9, 'sine', t, this.sfx, 0.02); [55, 58.3, 82.4, 87.3, 116.5, 123.5].forEach((f, i) => this.tone(f, f * 0.94, 3.2 - i * 0.2, 0.13 / (1 + i * 0.3), 'sawtooth', t, this.rev, 0.7)); this.noise(1.3, 0.3, 'lowpass', 140, 2600, 2, t, this.sfx, 0, 1.0); }
+  shatter() { if (!this.on) return; const t = this.ctx.currentTime; this.noise(0.5, 0.5, 'highpass', 2600, 7000, 0.8); this.tone(90, 34, 0.7, 0.7); for (let i = 0; i < 14; i++) { const f = 1800 + Math.random() * 4600; this.tone(f, f * 0.97, 0.25 + Math.random() * 0.5, 0.045, 'triangle', t + i * 0.035 + Math.random() * 0.03); } }
   taiko(v = 1, f = 78, t = 0, out = this.sfx) { this.tone(f * 2.1, f * 0.72, 0.42, 0.8 * v, 'sine', t, out); this.noise(0.035, 0.35 * v, 'lowpass', 2200, 500, 1, t, out); }
   pluck(m, t, v = 0.2) { // struna koto (Karplus przez harmoniczne)
     const f = mtof(m); [1, 2, 3, 4, 6].forEach((h, i) => this.tone(f * h * 1.006, f * h, 1.1 / (1 + i * 0.7), (v * [1, 0.6, 0.32, 0.2, 0.1][i]), i ? 'sine' : 'triangle', t, this.mus, 0.002)); this.noise(0.02, v * 0.5, 'bandpass', 2600, 1600, 2, t, this.mus);
@@ -40,7 +42,7 @@ export class Sound {
   win() { if (!this.on) return; const t = this.ctx.currentTime; [62, 67, 69, 74, 79, 81, 86].forEach((m, i) => this.pluck(m, t + i * 0.11, 0.3)); [50, 57, 62].forEach((m) => this.tone(mtof(m), mtof(m), 3, 0.12, 'triangle', t + 0.75)); this.taiko(1, 78, t + 0.75); this.taiko(0.7, 100, t + 1.05); this.taiko(1, 78, t + 1.2); }
   lose() { if (!this.on) return; const t = this.ctx.currentTime; [74, 70, 69, 63, 62, 50].forEach((m, i) => this.pluck(m, t + i * 0.3, 0.26)); }
 
-  // level: 0 cisza/menu, 1..4 rosnące napięcie
+  // level: 0 cisza/menu, 1..4 rosnące napięcie, 5 Domain Expansion
   _seq() {
     const C = this.ctx; if (C.state !== 'running') { this.nt = C.currentTime + 0.1; return; } if (this.nt < C.currentTime - 0.3) this.nt = C.currentTime + 0.05;
     const L = this.level, bpm = 118 + L * 7, d = 60 / bpm / 4, sc = [50, 51, 55, 57, 58, 62, 63, 67, 69, 70, 74, 75, 79];
@@ -50,6 +52,7 @@ export class Sound {
       if (L === 0) { if (b % 8 === 0 && Math.random() < 0.8) this.pluck(sc[[5, 7, 4, 8, 3, 9][(bar * 2 + b / 8) % 6]], t, 0.13); if (b === 0 && bar % 2 === 0) this.tone(mtof(38), mtof(38), 4, 0.09, 'triangle', t, this.mus, 0.8); continue; }
       const K = ['x...x..xx...x...', 'x..xx..xx..xx.x.', 'x..x..x.x..x.xx.', 'xx.xx.xxx.xx.xxx'][Math.min(3, L - 1)]; if (K[b] === 'x') this.taiko(b % 8 === 0 ? 0.75 : 0.42, b % 8 === 0 ? 66 : 92, t, this.mus);
       if (L > 1 ? b % 2 === 0 : b % 4 === 2) this.noise(0.035, b % 4 === 2 ? 0.09 : 0.045, 'highpass', 7000, 9000, 1, t, this.mus);
+      if (L > 4 && b % 4 === 0) this.tone(mtof(b % 8 ? 27 : 26), mtof(25), d * 3.4, 0.17, 'sawtooth', t, this.mus); // domena: niski pomruk
       if (L > 2 && b % 4 === 2) this.tone(1250, 1180, 0.05, 0.05, 'square', t, this.mus);
       const root = [38, 38, 39, 38, 43, 43, 39, 37][bar % 8]; if (b % 4 === 0 || (L > 1 && b % 4 === 3)) this.tone(mtof(root), mtof(root) * 0.995, d * 2.2, 0.2, 'triangle', t, this.mus);
       const mel = [5, -1, 6, 5, -1, 4, 3, -1, 5, -1, 8, 7, -1, 6, 5, -1, 9, -1, 8, 7, 5, -1, 6, -1, 5, 4, -1, 3, 4, -1, 5, -1]; const n = mel[s % 32]; if (n >= 0 && (L > 1 || bar % 4 > 1)) this.pluck(sc[n] + (L > 3 && bar % 2 ? 12 : 0), t, 0.15);
