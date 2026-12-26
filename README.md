@@ -33,6 +33,10 @@ Halfway down the board the chef expands their domain, a nod to *Jujutsu Kaisen*.
 
 It is optional. Turn it on or off on the title screen, in the pause menu or on the end screen. The browser remembers your choice. Turning it off while the domain is active ends it right away.
 
+## Deployment
+
+Every push to `main` runs the tests and the build (`.github/workflows/pages.yml`). If the repository is public and its Pages source is set to GitHub Actions, the workflow also publishes the game to GitHub Pages.
+
 ## Where things are
 
 - `src/main.js`: game loop, camera and run state. `LEN` is the board length, `V0` and `V1` set the running speed.

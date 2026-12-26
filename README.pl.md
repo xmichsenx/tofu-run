@@ -15,6 +15,10 @@ Sterowanie: ← → lub A/D unik, ↑/W/spacja skok, ↓/S rozpłaszczenie, Esc/
 
 W połowie deski kucharz rozwija swoją domenę (ukłon w stronę *Jujutsu Kaisen*): krótka scena, kuchnia tonie w mroku, a demon tnie dużo szybciej. Odcinek można włączyć lub wyłączyć na ekranie startowym, w pauzie i po zakończeniu gry; przeglądarka zapamiętuje wybór.
 
+## Publikacja
+
+Każdy push na `main` uruchamia testy i build (`.github/workflows/pages.yml`). Jeśli repo jest publiczne, a źródłem Pages jest GitHub Actions, workflow publikuje też grę na GitHub Pages.
+
 ## Gdzie co jest
 
 - `src/physics/slicer.js` – cięcie siatki płaszczyzną, z domykaniem przekroju i liczeniem objętości
