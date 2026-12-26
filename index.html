@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Tofu vs. the Chef</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='5' width='24' height='23' rx='4' fill='%23f7edd6'/%3E%3Ccircle cx='11' cy='15' r='2.4' fill='%23170d0b'/%3E%3Ccircle cx='21' cy='15' r='2.4' fill='%23170d0b'/%3E%3Cpath d='M2 27 30 3' stroke='%23e0371f' stroke-width='2.4'/%3E%3C/svg%3E">
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar top"></div><div class="bar bottom"></div>
+  <p id="caption" aria-live="polite"></p>
+  <button id="skip" data-t="skip" hidden>Skip</button>
+
+  <section id="load"><div class="cube"></div><p data-t="load">Slicing the ingredients…</p></section>
+
+  <section id="title" hidden>
+    <h1><span>Tofu</span><small data-t="sub">vs. the chef</small></h1>
+    <p data-t="intro"></p>
+    <button id="play" class="btn" data-t="play">Run</button>
+    <dl>
+      <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd data-t="dodge">dodge</dd></div>
+      <div><dt><kbd>↑</kbd></dt><dd data-t="jump">jump</dd></div>
+      <div><dt><kbd>↓</kbd></dt><dd data-t="duck">flatten</dd></div>
+    </dl>
+  </section>
+
+  <section id="hud" hidden>
+    <div id="track"><i id="trackFill"></i><b id="trackTofu"></b><span id="trackKnife"></span></div>
+    <div id="mass"><strong><span id="pct">100</span><sup>%</sup></strong><div id="gauge"><i id="gaugeLag"></i><i id="gaugeFill"></i><b></b></div><em data-t="whole"></em></div>
+    <div id="hint"></div>
+    <div id="hit"></div>
+    <div id="phase"></div>
+  </section>
+
+  <section id="pause" hidden><h2 data-t="pause">Paused</h2><button id="resume" class="btn" data-t="resume">Back to the game</button></section>
+
+  <section id="end" hidden>
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <ul id="stats"></ul>
+    <button id="again" class="btn"></button>
+  </section>
+
+  <div id="lang" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="pl" lang="pl" title="Polski">PL</button></div>
+  <button id="mute" aria-label="Mute sound" title="Sound (M)"></button>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
